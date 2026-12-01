@@ -33,8 +33,8 @@ detect-token: 1 secret(s) found - do not paste as is
 | Anthropic (Claude) API 키 | `sk-ant-api03-...` |
 | OpenAI API 키 | `sk-...`, `sk-proj-...` |
 | Discord 봇 토큰 / 웹훅 URL | 점으로 나뉜 3부분 토큰, `discord.com/api/webhooks/...` |
-| Meta (Instagram) 액세스 토큰 | `EAA...` |
-| GitHub 토큰, AWS 키 ID, Google API 키, 개인 키 블록 | 각 서비스 접두사 |
+| Meta (Instagram) 액세스 토큰 | `EAA...`, `IGQ...`(관찰된 형식) |
+| GitHub 토큰, AWS 키 ID, Google API 키, 개인 키 블록 | 각 서비스 접두사. Google `AQ.`는 관찰된 형식 |
 | `.env` 형태 할당 | `*_SECRET=`, `*_TOKEN=`, `*PASSWORD=` 등 + 엔트로피 검사 |
 
 `your-api-key-here`, `xxxx`, `${VAR}` 같은 자리표시자는 무시한다.

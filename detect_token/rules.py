@@ -32,7 +32,8 @@ RULES = [
          _r(r"https://(?:ptb\.|canary\.)?discord(?:app)?\.com/api/webhooks/\d+/[A-Za-z0-9_\-]{60,}")),
     # Meta / Instagram Graph API access tokens start with "EAA".
     Rule("meta-access-token", "Meta (Facebook/Instagram) access token",
-         _r(r"\bEAA[A-Za-z0-9]{80,}")),
+         # IGQ is observed in Meta's examples, not a documented format.
+         _r(r"\b(?:EAA[A-Za-z0-9]{80,}|IGQ[A-Za-z0-9_\-]{80,})")),
     Rule("github-token", "GitHub token",
          # ghs_ is now ghs_APPID_JWT (~520 chars, two dots). Pattern from GitHub:
          # https://github.blog/changelog/2026-05-15-github-app-installation-tokens-per-request-override-header/
@@ -40,7 +41,8 @@ RULES = [
     Rule("aws-access-key-id", "AWS access key ID",
          _r(r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b")),
     Rule("google-api-key", "Google API key",
-         _r(r"\bAIza[A-Za-z0-9_\-]{35}(?![A-Za-z0-9_\-])")),
+         # AQ. is observed (user reports on Google's forum), not a documented format.
+         _r(r"\b(?:AIza[A-Za-z0-9_\-]{35}(?![A-Za-z0-9_\-])|AQ\.[A-Za-z0-9_\-]{35,})")),
     Rule("private-key", "Private key block",
          _r(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY(?: BLOCK)?-----")),
     # Generic KEY=value assignments (.env files, logs, config dumps).

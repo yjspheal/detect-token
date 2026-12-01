@@ -81,6 +81,11 @@ class TestScanner(unittest.TestCase):
             with self.subTest(kind):
                 self.assertEqual([f.secret for f in scan(f"log {key} end")], [key])
 
+    def test_observed_google_and_instagram_formats(self):
+        for key in ("AQ." + rand(50, ALNUM + "-_"), "IGQ" + rand(120, ALNUM + "-_")):
+            with self.subTest(key[:3]):
+                self.assertEqual([f.secret for f in scan(f"log {key} end")], [key])
+
     def test_redact(self):
         key = FAKES["discord-bot-token"]
         text = f"token: {key}\nok"
