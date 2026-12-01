@@ -55,6 +55,10 @@ class TestScanner(unittest.TestCase):
     def test_clean_text(self):
         self.assertEqual(scan("Traceback (most recent call last):\n  File 'x.py', line 3\n"), [])
 
+    def test_github_stateless_installation_token(self):
+        key = "ghs_123456_" + ".".join(rand(n, ALNUM + "-_") for n in (36, 260, 170))
+        self.assertEqual([f.secret for f in scan(f"log {key} end")], [key])
+
     def test_redact(self):
         key = FAKES["discord-bot-token"]
         text = f"token: {key}\nok"

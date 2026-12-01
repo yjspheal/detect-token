@@ -34,7 +34,9 @@ RULES = [
     Rule("meta-access-token", "Meta (Facebook/Instagram) access token",
          _r(r"\bEAA[A-Za-z0-9]{80,}")),
     Rule("github-token", "GitHub token",
-         _r(r"\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{60,})")),
+         # ghs_ is now ghs_APPID_JWT (~520 chars, two dots). Pattern from GitHub:
+         # https://github.blog/changelog/2026-05-15-github-app-installation-tokens-per-request-override-header/
+         _r(r"\b(?:ghs_[A-Za-z0-9._\-]{36,}|gh[pour]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{60,})")),
     Rule("aws-access-key-id", "AWS access key ID",
          _r(r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b")),
     Rule("google-api-key", "Google API key",
