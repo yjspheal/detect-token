@@ -39,6 +39,14 @@ detect-token: 1 secret(s) found - do not paste as is
 
 `your-api-key-here`, `xxxx`, `${VAR}` 같은 자리표시자는 무시한다.
 
+## 오탐 예외
+
+```python
+pattern = "..."  # detect-token:ignore
+```
+
+줄 끝에 이 주석이 있으면 그 줄은 무시한다(`#`, `//`, `<!-- -->`). **파일 검사에만** 적용된다. 클립보드, 표준입력, `--redact`에도 적용하면 로그에 섞인 주석 한 줄이 검사를 꺼 버릴 수 있기 때문이다. 파일 전체를 빼는 `.detecttokenignore`는 그 파일에 나중에 들어온 진짜 키까지 놓치므로 만들지 않았다.
+
 ## 한계
 
 - 패턴 기반이라 형식이 없는 비밀(짧은 비밀번호 등)은 놓칠 수 있다.
@@ -49,7 +57,6 @@ detect-token: 1 secret(s) found - do not paste as is
 
 - [ ] pre-commit 훅과 GitHub Actions로 저장소에도 같은 규칙 적용
 - [ ] 키 유효성 확인 (살아 있는 키만 경고)
-- [ ] 오탐 예외 목록 (`.detecttokenignore`)
 
 ## 테스트
 

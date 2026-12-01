@@ -44,7 +44,12 @@ _PROVIDER_PLACEHOLDER = re.compile(
     r"x{6,}|[-_.](?:your|example|changeme|placeholder|dummy)(?:[-_.]|$)|example$", re.I)
 
 
-def scan(text: str) -> list[Finding]:
+# Exception comment at the end of a line.
+_IGNORE = re.compile(r"(?:#|//|<!--)\s*detect-token:ignore\s*(?:-->)?\s*$")
+
+
+def scan(text: str, allow_ignore: bool = False) -> list[Finding]:
+    """allow_ignore is for files only: pasted text must not be able to disable the check."""
     findings: list[Finding] = []
     taken: list[tuple[int, int]] = []
 
@@ -66,6 +71,9 @@ def scan(text: str) -> list[Finding]:
             findings.append(Finding(rule.id, rule.name, text.count("\n", 0, start) + 1,
                                     start, end, secret))
 
+    if allow_ignore:
+        lines = text.split("\n")
+        findings = [f for f in findings if not _IGNORE.search(lines[f.line - 1])]
     return sorted(findings, key=lambda f: f.start)
 
 

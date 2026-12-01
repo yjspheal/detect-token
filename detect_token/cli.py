@@ -63,7 +63,8 @@ def main(argv=None) -> int:
 
     total = 0
     for name, text in sources:
-        findings = scan(text)
+        # Exceptions never apply to pasted text or to redacted output.
+        findings = scan(text, allow_ignore=bool(a.files) and not a.clipboard and not a.redact)
         total += len(findings)
         if not a.quiet:
             for f in findings:

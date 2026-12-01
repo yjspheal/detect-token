@@ -1,9 +1,14 @@
 """Tests use fake keys built at runtime so this file never contains a real-looking secret."""
 import base64
+import io
+import os
 import random
 import string
+import tempfile
 import unittest
+from contextlib import redirect_stdout
 
+from detect_token.cli import main
 from detect_token.scanner import redact, scan
 
 rnd = random.Random(42)
@@ -96,6 +101,26 @@ class TestScanner(unittest.TestCase):
         for key in ("sk-proj-your-api-key-goes-here-123", "ghp_" + "x" * 36, "AKIA" + "IOSFODNN7" + "EXAMPLE"):
             with self.subTest(key):
                 self.assertEqual(scan(key), [])
+
+    def test_ignore_comment_only_when_allowed(self):
+        line = f"DB_PASSWORD={rand(20)}  # detect-token" + ":ignore\n"
+        self.assertEqual(scan(line, allow_ignore=True), [])
+        self.assertEqual(len(scan(line)), 1)  # pasted text cannot switch the check off
+
+    def test_ignore_comment_covers_its_own_line_only(self):
+        text = "x = 1  # detect-token" + f":ignore\nDB_PASSWORD={rand(20)}\n"
+        self.assertEqual(len(scan(text, allow_ignore=True)), 1)
+
+    def test_cli_ignores_comment_in_files_but_not_when_redacting(self):
+        line = f"DB_PASSWORD={rand(20)}  # detect-token" + ":ignore\n"
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "a.env")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(line)
+            self.assertEqual(main(["-q", path]), 0)
+            with redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(main(["-q", "-r", path]), 1)
+            self.assertIn("[REDACTED:", out.getvalue())
 
     def test_redact(self):
         key = FAKES["discord-bot-token"]
