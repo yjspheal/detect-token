@@ -75,6 +75,12 @@ class TestScanner(unittest.TestCase):
     def test_lowercase_words_are_not_openai_keys(self):
         self.assertEqual(scan("sk-fading-circle-container-wrapper sk-some-long-package-name-here"), [])
 
+    def test_other_anthropic_key_types(self):
+        for kind in ("api01", "admin01", "oat01"):
+            key = f"sk-ant-{kind}-" + rand(95)
+            with self.subTest(kind):
+                self.assertEqual([f.secret for f in scan(f"log {key} end")], [key])
+
     def test_redact(self):
         key = FAKES["discord-bot-token"]
         text = f"token: {key}\nok"

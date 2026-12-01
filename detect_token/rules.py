@@ -22,7 +22,7 @@ def _r(p: str, flags: int = 0) -> re.Pattern:
 RULES = [
     # Anthropic must come before OpenAI: both start with "sk-".
     Rule("anthropic-api-key", "Anthropic (Claude) API key",
-         _r(r"\bsk-ant-(?:api|admin)\d{2}-[A-Za-z0-9_\-]{80,}")),
+         _r(r"\bsk-ant-[a-z]+\d{2}-[A-Za-z0-9_\-]{80,}")),
     Rule("openai-api-key", "OpenAI API key",
          _r(r"\bsk-(?!ant-)(?=[A-Za-z0-9_\-]*[A-Z0-9])(?:proj-|svcacct-|admin-)?[A-Za-z0-9_\-]{20,}")),
     # Discord bot token: base64(user id) . timestamp . hmac
