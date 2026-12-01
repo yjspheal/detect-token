@@ -40,7 +40,7 @@ RULES = [
     Rule("aws-access-key-id", "AWS access key ID",
          _r(r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b")),
     Rule("google-api-key", "Google API key",
-         _r(r"\bAIza[A-Za-z0-9_\-]{35}\b")),
+         _r(r"\bAIza[A-Za-z0-9_\-]{35}(?![A-Za-z0-9_\-])")),
     Rule("private-key", "Private key block",
          _r(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY(?: BLOCK)?-----")),
     # Generic KEY=value assignments (.env files, logs, config dumps).

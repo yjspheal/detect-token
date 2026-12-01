@@ -68,6 +68,10 @@ class TestScanner(unittest.TestCase):
                 with self.subTest(digits=digits, tail=tail):
                     self.assertEqual([f.secret for f in scan(f"log {key} end")], [key])
 
+    def test_google_key_ending_in_dash(self):
+        key = "AIza" + rand(34) + "-"
+        self.assertEqual([f.secret for f in scan(f"log {key} end")], [key])
+
     def test_redact(self):
         key = FAKES["discord-bot-token"]
         text = f"token: {key}\nok"
