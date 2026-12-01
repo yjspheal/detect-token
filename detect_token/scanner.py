@@ -1,0 +1,68 @@
+"""Find secrets in text and produce a redacted copy."""
+import math
+from collections import Counter
+from dataclasses import dataclass
+
+from .rules import RULES
+
+PLACEHOLDERS = ("xxx", "your", "example", "changeme", "placeholder", "dummy", "<", "${", "***")
+
+
+@dataclass
+class Finding:
+    rule_id: str
+    name: str
+    line: int
+    start: int  # offset in the full text
+    end: int
+    secret: str
+
+    def masked(self) -> str:
+        s = self.secret
+        if len(s) <= 8:
+            return "*" * len(s)
+        return f"{s[:4]}...{s[-2:]}"
+
+
+def entropy(s: str) -> float:
+    """Shannon entropy in bits per character."""
+    if not s:
+        return 0.0
+    n = len(s)
+    return -sum(c / n * math.log2(c / n) for c in Counter(s).values())
+
+
+def _looks_like_placeholder(s: str) -> bool:
+    low = s.lower()
+    return any(p in low for p in PLACEHOLDERS) or len(set(s)) <= 3
+
+
+def scan(text: str) -> list[Finding]:
+    findings: list[Finding] = []
+    taken: list[tuple[int, int]] = []
+
+    for rule in RULES:
+        for m in rule.pattern.finditer(text):
+            start, end = m.span(rule.group)
+            secret = m.group(rule.group)
+            if any(start < e and end > s for s, e in taken):
+                continue  # already reported by a more specific rule
+            if _looks_like_placeholder(secret):
+                continue
+            if rule.id == "generic-assignment" and entropy(secret) < 3.0:
+                continue  # e.g. PASSWORD=required, TOKEN_TYPE=bearer
+            taken.append((start, end))
+            findings.append(Finding(rule.id, rule.name, text.count("\n", 0, start) + 1,
+                                    start, end, secret))
+
+    return sorted(findings, key=lambda f: f.start)
+
+
+def redact(text: str, findings: list[Finding]) -> str:
+    out, pos = [], 0
+    for f in sorted(findings, key=lambda f: f.start):
+        out.append(text[pos:f.start])
+        out.append(f"[REDACTED:{f.rule_id}]")
+        pos = f.end
+    out.append(text[pos:])
+    return "".join(out)

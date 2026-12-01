@@ -1,0 +1,68 @@
+"""Tests use fake keys built at runtime so this file never contains a real-looking secret."""
+import random
+import string
+import unittest
+
+from detect_token.scanner import redact, scan
+
+rnd = random.Random(42)
+ALNUM = string.ascii_letters + string.digits
+
+
+def rand(n, chars=ALNUM):
+    return "".join(rnd.choice(chars) for _ in range(n))
+
+
+FAKES = {
+    "anthropic-api-key": "sk-ant-api03-" + rand(95, ALNUM + "-_"),
+    "openai-api-key": "sk-proj-" + rand(64),
+    "discord-bot-token": "M" + rand(25) + "." + rand(6) + "." + rand(38),
+    "discord-webhook": "https://discord.com/api/webhooks/123456789012345678/" + rand(68),
+    "meta-access-token": "EAA" + rand(120),
+    "github-token": "ghp_" + rand(36),
+    "aws-access-key-id": "AKIA" + rand(16, string.ascii_uppercase + string.digits),
+    "google-api-key": "AIza" + rand(35),
+}
+
+
+class TestScanner(unittest.TestCase):
+    def test_each_provider_is_detected(self):
+        for rule_id, key in FAKES.items():
+            with self.subTest(rule_id):
+                found = scan(f"here is my log\nvalue {key} end\n")
+                self.assertEqual([f.rule_id for f in found], [rule_id])
+                self.assertEqual(found[0].line, 2)
+
+    def test_anthropic_not_reported_as_openai(self):
+        found = scan(FAKES["anthropic-api-key"])
+        self.assertEqual([f.rule_id for f in found], ["anthropic-api-key"])
+
+    def test_env_assignment(self):
+        found = scan(f"DB_PASSWORD={rand(20)}\nDEBUG=true\n")
+        self.assertEqual([f.rule_id for f in found], ["generic-assignment"])
+
+    def test_known_key_in_assignment_reported_once(self):
+        found = scan(f"OPENAI_API_KEY={FAKES['openai-api-key']}")
+        self.assertEqual([f.rule_id for f in found], ["openai-api-key"])
+
+    def test_placeholders_ignored(self):
+        text = "OPENAI_API_KEY=your-api-key-here\nTOKEN=xxxxxxxxxxxx\nPASSWORD=${DB_PASS}\n"
+        self.assertEqual(scan(text), [])
+
+    def test_low_entropy_assignment_ignored(self):
+        self.assertEqual(scan("TOKEN_TYPE=bearerbearer\n"), [])
+
+    def test_clean_text(self):
+        self.assertEqual(scan("Traceback (most recent call last):\n  File 'x.py', line 3\n"), [])
+
+    def test_redact(self):
+        key = FAKES["discord-bot-token"]
+        text = f"token: {key}\nok"
+        out = redact(text, scan(text))
+        self.assertNotIn(key, out)
+        self.assertIn("[REDACTED:discord-bot-token]", out)
+        self.assertTrue(out.endswith("\nok"))
+
+
+if __name__ == "__main__":
+    unittest.main()

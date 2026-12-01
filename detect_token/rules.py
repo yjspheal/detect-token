@@ -1,0 +1,49 @@
+"""Detection rules for secrets that commonly leak into AI chats and repos.
+
+Key formats change over time; each rule notes what it expects so it is easy
+to update when a provider changes its format.
+"""
+import re
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Rule:
+    id: str
+    name: str
+    pattern: re.Pattern
+    group: int = 0  # which regex group holds the secret itself
+
+
+def _r(p: str, flags: int = 0) -> re.Pattern:
+    return re.compile(p, flags)
+
+
+RULES = [
+    # Anthropic must come before OpenAI: both start with "sk-".
+    Rule("anthropic-api-key", "Anthropic (Claude) API key",
+         _r(r"\bsk-ant-(?:api|admin)\d{2}-[A-Za-z0-9_\-]{80,}")),
+    Rule("openai-api-key", "OpenAI API key",
+         _r(r"\bsk-(?!ant-)(?:proj-|svcacct-|admin-)?[A-Za-z0-9_\-]{20,}")),
+    # Discord bot token: base64(user id) . timestamp . hmac
+    Rule("discord-bot-token", "Discord bot token",
+         _r(r"\b[MNO][A-Za-z0-9_\-]{23,27}\.[A-Za-z0-9_\-]{6}\.[A-Za-z0-9_\-]{27,40}\b")),
+    Rule("discord-webhook", "Discord webhook URL",
+         _r(r"https://(?:ptb\.|canary\.)?discord(?:app)?\.com/api/webhooks/\d+/[A-Za-z0-9_\-]{60,}")),
+    # Meta / Instagram Graph API access tokens start with "EAA".
+    Rule("meta-access-token", "Meta (Facebook/Instagram) access token",
+         _r(r"\bEAA[A-Za-z0-9]{80,}")),
+    Rule("github-token", "GitHub token",
+         _r(r"\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{60,})")),
+    Rule("aws-access-key-id", "AWS access key ID",
+         _r(r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b")),
+    Rule("google-api-key", "Google API key",
+         _r(r"\bAIza[A-Za-z0-9_\-]{35}\b")),
+    Rule("private-key", "Private key block",
+         _r(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY(?: BLOCK)?-----")),
+    # Generic KEY=value assignments (.env files, logs, config dumps).
+    Rule("generic-assignment", "Secret-looking assignment",
+         _r(r"(?i)\b[A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY|ACCESS_?KEY)[A-Z0-9_]*"
+            r"\s*[:=]\s*['\"]?([^\s'\"]{8,})"),
+         group=1),
+]
