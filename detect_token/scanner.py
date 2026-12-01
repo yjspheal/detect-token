@@ -1,5 +1,6 @@
 """Find secrets in text and produce a redacted copy."""
 import math
+import re
 from collections import Counter
 from dataclasses import dataclass
 
@@ -37,6 +38,12 @@ def _looks_like_placeholder(s: str) -> bool:
     return any(p in low for p in PLACEHOLDERS) or len(set(s)) <= 3
 
 
+# A long random key can contain "xxx" or "your" by chance, so keys that match a
+# provider format are only placeholders if the word stands on its own.
+_PROVIDER_PLACEHOLDER = re.compile(
+    r"x{6,}|[-_.](?:your|example|changeme|placeholder|dummy)(?:[-_.]|$)|example$", re.I)
+
+
 def scan(text: str) -> list[Finding]:
     findings: list[Finding] = []
     taken: list[tuple[int, int]] = []
@@ -47,7 +54,11 @@ def scan(text: str) -> list[Finding]:
             secret = m.group(rule.group)
             if any(start < e and end > s for s, e in taken):
                 continue  # already reported by a more specific rule
-            if _looks_like_placeholder(secret):
+            if rule.id == "generic-assignment":
+                placeholder = _looks_like_placeholder(secret)
+            else:
+                placeholder = _PROVIDER_PLACEHOLDER.search(secret) or len(set(secret)) <= 3
+            if placeholder:
                 continue
             if rule.id == "generic-assignment" and entropy(secret) < 3.0:
                 continue  # e.g. PASSWORD=required, TOKEN_TYPE=bearer

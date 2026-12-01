@@ -86,6 +86,17 @@ class TestScanner(unittest.TestCase):
             with self.subTest(key[:3]):
                 self.assertEqual([f.secret for f in scan(f"log {key} end")], [key])
 
+    def test_placeholder_words_inside_random_keys_are_not_ignored(self):
+        for word in ("xXx", "Your", "dummy"):
+            key = "ghp_" + rand(18) + word + rand(18)
+            with self.subTest(word):
+                self.assertEqual([f.secret for f in scan(key)], [key])
+
+    def test_provider_shaped_placeholders_ignored(self):
+        for key in ("sk-proj-your-api-key-goes-here-123", "ghp_" + "x" * 36, "AKIA" + "IOSFODNN7" + "EXAMPLE"):
+            with self.subTest(key):
+                self.assertEqual(scan(key), [])
+
     def test_redact(self):
         key = FAKES["discord-bot-token"]
         text = f"token: {key}\nok"
