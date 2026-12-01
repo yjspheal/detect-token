@@ -25,7 +25,7 @@ RULES = [
          _r(r"\bsk-ant-[a-z]+\d{2}-[A-Za-z0-9_\-]{80,}")),
     Rule("openai-api-key", "OpenAI API key",
          _r(r"\bsk-(?!ant-)(?=[A-Za-z0-9_\-]*[A-Z0-9])(?:proj-|svcacct-|admin-)?[A-Za-z0-9_\-]{20,}")),
-    # Discord bot token: base64(user id) . timestamp . hmac
+    # Discord bot token: base64(user id) . timestamp . hmac  # detect-token:ignore
     Rule("discord-bot-token", "Discord bot token",
          _r(r"\b[MNO][A-Za-z0-9_\-]{22,27}\.[A-Za-z0-9_\-]{6}\.[A-Za-z0-9_\-]{27,}")),
     Rule("discord-webhook", "Discord webhook URL",

@@ -44,7 +44,7 @@ class TestScanner(unittest.TestCase):
         self.assertEqual([f.rule_id for f in found], ["anthropic-api-key"])
 
     def test_env_assignment(self):
-        found = scan(f"DB_PASSWORD={rand(20)}\nDEBUG=true\n")
+        found = scan(f"DB_PASSWORD={rand(20)}\nDEBUG=true\n")  # detect-token:ignore
         self.assertEqual([f.rule_id for f in found], ["generic-assignment"])
 
     def test_known_key_in_assignment_reported_once(self):
@@ -103,16 +103,16 @@ class TestScanner(unittest.TestCase):
                 self.assertEqual(scan(key), [])
 
     def test_ignore_comment_only_when_allowed(self):
-        line = f"DB_PASSWORD={rand(20)}  # detect-token" + ":ignore\n"
+        line = f"DB_PASSWORD={rand(20)}  # detect-token" + ":ignore\n"  # detect-token:ignore
         self.assertEqual(scan(line, allow_ignore=True), [])
         self.assertEqual(len(scan(line)), 1)  # pasted text cannot switch the check off
 
     def test_ignore_comment_covers_its_own_line_only(self):
-        text = "x = 1  # detect-token" + f":ignore\nDB_PASSWORD={rand(20)}\n"
+        text = "x = 1  # detect-token" + f":ignore\nDB_PASSWORD={rand(20)}\n"  # detect-token:ignore
         self.assertEqual(len(scan(text, allow_ignore=True)), 1)
 
     def test_cli_ignores_comment_in_files_but_not_when_redacting(self):
-        line = f"DB_PASSWORD={rand(20)}  # detect-token" + ":ignore\n"
+        line = f"DB_PASSWORD={rand(20)}  # detect-token" + ":ignore\n"  # detect-token:ignore
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "a.env")
             with open(path, "w", encoding="utf-8") as f:

@@ -45,7 +45,7 @@ _PROVIDER_PLACEHOLDER = re.compile(
 
 
 # Exception comment at the end of a line.
-_IGNORE = re.compile(r"(?:#|//|<!--)\s*detect-token:ignore\s*(?:-->)?\s*$")
+_IGNORE = re.compile(r"(?:#|//|<!--)\s*detect-token:ignore\s*(?:-->)?\s*$")  # detect-token:ignore
 
 
 def scan(text: str, allow_ignore: bool = False) -> list[Finding]:
@@ -56,7 +56,7 @@ def scan(text: str, allow_ignore: bool = False) -> list[Finding]:
     for rule in RULES:
         for m in rule.pattern.finditer(text):
             start, end = m.span(rule.group)
-            secret = m.group(rule.group)
+            secret = m.group(rule.group)  # detect-token:ignore
             if any(start < e and end > s for s, e in taken):
                 continue  # already reported by a more specific rule
             if rule.id == "generic-assignment":
