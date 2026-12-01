@@ -24,7 +24,7 @@ RULES = [
     Rule("anthropic-api-key", "Anthropic (Claude) API key",
          _r(r"\bsk-ant-(?:api|admin)\d{2}-[A-Za-z0-9_\-]{80,}")),
     Rule("openai-api-key", "OpenAI API key",
-         _r(r"\bsk-(?!ant-)(?:proj-|svcacct-|admin-)?[A-Za-z0-9_\-]{20,}")),
+         _r(r"\bsk-(?!ant-)(?=[A-Za-z0-9_\-]*[A-Z0-9])(?:proj-|svcacct-|admin-)?[A-Za-z0-9_\-]{20,}")),
     # Discord bot token: base64(user id) . timestamp . hmac
     Rule("discord-bot-token", "Discord bot token",
          _r(r"\b[MNO][A-Za-z0-9_\-]{22,27}\.[A-Za-z0-9_\-]{6}\.[A-Za-z0-9_\-]{27,}")),
