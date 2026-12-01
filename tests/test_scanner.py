@@ -1,4 +1,5 @@
 """Tests use fake keys built at runtime so this file never contains a real-looking secret."""
+import base64
 import random
 import string
 import unittest
@@ -58,6 +59,14 @@ class TestScanner(unittest.TestCase):
     def test_github_stateless_installation_token(self):
         key = "ghs_123456_" + ".".join(rand(n, ALNUM + "-_") for n in (36, 260, 170))
         self.assertEqual([f.secret for f in scan(f"log {key} end")], [key])
+
+    def test_discord_token_id_lengths(self):
+        for digits in (17, 18, 19, 20):
+            user_id = base64.b64encode(("1" + rand(digits - 1, string.digits)).encode()).decode().rstrip("=")
+            for tail in ("a", "-"):
+                key = f"{user_id}.{rand(6)}.{rand(37)}{tail}"
+                with self.subTest(digits=digits, tail=tail):
+                    self.assertEqual([f.secret for f in scan(f"log {key} end")], [key])
 
     def test_redact(self):
         key = FAKES["discord-bot-token"]

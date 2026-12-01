@@ -27,7 +27,7 @@ RULES = [
          _r(r"\bsk-(?!ant-)(?:proj-|svcacct-|admin-)?[A-Za-z0-9_\-]{20,}")),
     # Discord bot token: base64(user id) . timestamp . hmac
     Rule("discord-bot-token", "Discord bot token",
-         _r(r"\b[MNO][A-Za-z0-9_\-]{23,27}\.[A-Za-z0-9_\-]{6}\.[A-Za-z0-9_\-]{27,40}\b")),
+         _r(r"\b[MNO][A-Za-z0-9_\-]{22,27}\.[A-Za-z0-9_\-]{6}\.[A-Za-z0-9_\-]{27,}")),
     Rule("discord-webhook", "Discord webhook URL",
          _r(r"https://(?:ptb\.|canary\.)?discord(?:app)?\.com/api/webhooks/\d+/[A-Za-z0-9_\-]{60,}")),
     # Meta / Instagram Graph API access tokens start with "EAA".
