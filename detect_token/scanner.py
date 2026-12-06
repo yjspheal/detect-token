@@ -1,4 +1,5 @@
 """Find secrets in text and produce a redacted copy."""
+import bisect
 import math
 import re
 from collections import Counter
@@ -49,16 +50,23 @@ _PROVIDER_PLACEHOLDER = re.compile(
 _IGNORE = re.compile(r"(?:#|//|<!--)\s*detect-token:ignore\s*(?:-->)?\s*$")  # detect-token:ignore
 
 
+def _overlaps(taken: list[tuple[int, int]], start: int, end: int) -> bool:
+    """taken is sorted and non-overlapping, so only the neighbours need checking."""
+    i = bisect.bisect_right(taken, (start, float("inf")))
+    return (i > 0 and taken[i - 1][1] > start) or (i < len(taken) and taken[i][0] < end)
+
+
 def scan(text: str, allow_ignore: bool = False) -> list[Finding]:
     """allow_ignore is for files only: pasted text must not be able to disable the check."""
     findings: list[Finding] = []
     taken: list[tuple[int, int]] = []
+    newlines = None  # offsets of "\n", built once on the first finding
 
     for rule in RULES:
         for m in rule.pattern.finditer(text):
             start, end = m.span(rule.group)
             secret = m.group(rule.group)  # detect-token:ignore
-            if any(start < e and end > s for s, e in taken):
+            if _overlaps(taken, start, end):
                 continue  # already reported by a more specific rule
             if rule.id == "generic-assignment":
                 placeholder = _looks_like_placeholder(secret)
@@ -68,8 +76,10 @@ def scan(text: str, allow_ignore: bool = False) -> list[Finding]:
                 continue
             if rule.id == "generic-assignment" and entropy(secret) < 3.0:
                 continue  # e.g. PASSWORD=required, TOKEN_TYPE=bearer
-            taken.append((start, end))
-            findings.append(Finding(rule.id, rule.name, text.count("\n", 0, start) + 1,
+            bisect.insort(taken, (start, end))
+            if newlines is None:
+                newlines = [nl.start() for nl in re.finditer("\n", text)]
+            findings.append(Finding(rule.id, rule.name, bisect.bisect_left(newlines, start) + 1,
                                     start, end, secret))
 
     if allow_ignore:

@@ -130,6 +130,12 @@ class TestScanner(unittest.TestCase):
         self.assertIn("[REDACTED:discord-bot-token]", out)
         self.assertTrue(out.endswith("\nok"))
 
+    def test_line_numbers_with_many_findings(self):
+        keys = [FAKES["github-token"][:-4] + rand(4) for _ in range(300)]
+        text = "\n".join(f"line {i}: {k}" for i, k in enumerate(keys))
+        found = scan(text)
+        self.assertEqual([f.line for f in found], list(range(1, 301)))
+
     def test_redacted_output_passes_a_second_check(self):
         text = f"DISCORD_TOKEN={FAKES['discord-bot-token']}\napi_key = {FAKES['github-token']}\n"
         self.assertEqual(scan(redact(text, scan(text))), [])
