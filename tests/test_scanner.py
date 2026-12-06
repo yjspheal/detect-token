@@ -130,6 +130,23 @@ class TestScanner(unittest.TestCase):
         self.assertIn("[REDACTED:discord-bot-token]", out)
         self.assertTrue(out.endswith("\nok"))
 
+    def test_code_that_reads_a_secret_is_not_reported(self):
+        for line in ("password = getpass.getpass()",
+                     "secret_key = os.environ['SECRET_KEY']",
+                     "token = request.headers.get('Authorization')",
+                     'api_key = os.getenv("API_KEY")',
+                     "const token = process.env.GITHUB_TOKEN;",
+                     "$password = $request->input('password');",
+                     "SECRET_KEY = settings.SECRET_KEY"):
+            with self.subTest(line):
+                self.assertEqual(scan(line), [])
+
+    def test_real_values_next_to_code_rules_are_still_reported(self):
+        jwt = "eyJ" + rand(33) + "." + "eyJ" + rand(60) + "." + rand(43)
+        for line in (f"DB_PASSWORD={rand(20)}", f"TOKEN={jwt}", f"api_key = '{rand(32)}'"):  # detect-token:ignore
+            with self.subTest(line[:12]):
+                self.assertEqual([f.rule_id for f in scan(line)], ["generic-assignment"])
+
     def test_line_numbers_with_many_findings(self):
         keys = [FAKES["github-token"][:-4] + rand(4) for _ in range(300)]
         text = "\n".join(f"line {i}: {k}" for i, k in enumerate(keys))

@@ -50,6 +50,20 @@ _PROVIDER_PLACEHOLDER = re.compile(
 _IGNORE = re.compile(r"(?:#|//|<!--)\s*detect-token:ignore\s*(?:-->)?\s*$")  # detect-token:ignore
 
 
+# Pasted code often reads a secret instead of containing one:
+#   password = getpass.getpass()   token = os.environ["TOKEN"]   key = settings.API_KEY
+# Values like that (a call, an index, or a dotted name made of short identifiers)
+# are code, not secrets. Long dotted values such as JWTs are still reported.
+_CODE_VALUE = re.compile(
+    r"[A-Za-z_$][\w$]{0,40}(?:(?:\.|->|::)[A-Za-z_$][\w$]{0,40})*(?:[(\[].*)?[;,)]*")
+
+
+def _looks_like_code(value: str) -> bool:
+    if not _CODE_VALUE.fullmatch(value):
+        return False
+    return any(c in value for c in "([") or any(s in value for s in (".", "->", "::"))
+
+
 def _overlaps(taken: list[tuple[int, int]], start: int, end: int) -> bool:
     """taken is sorted and non-overlapping, so only the neighbours need checking."""
     i = bisect.bisect_right(taken, (start, float("inf")))
@@ -69,7 +83,7 @@ def scan(text: str, allow_ignore: bool = False) -> list[Finding]:
             if _overlaps(taken, start, end):
                 continue  # already reported by a more specific rule
             if rule.id == "generic-assignment":
-                placeholder = _looks_like_placeholder(secret)
+                placeholder = _looks_like_placeholder(secret) or _looks_like_code(secret)
             else:
                 placeholder = _PROVIDER_PLACEHOLDER.search(secret) or len(set(secret)) <= 3
             if placeholder:
