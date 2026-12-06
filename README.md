@@ -8,6 +8,8 @@ AI 에이전트와 일하면서 긴 실행 결과를 채팅에 그대로 붙여�
 
 gitleaks, TruffleHog 같은 도구는 **Git에 올라가는 코드**를 검사한다. 내 문제는 그보다 앞, **클립보드에서 채팅창으로 가는 순간**이었다.
 
+처음엔 붙여넣기 전에 직접 `detect-token --clipboard`를 돌리는 방식이었다. 그런데 정작 사고는 확인을 깜빡했을 때 난다. 그래서 검사를 사람의 기억에 맡기지 않고, 클립보드를 지켜보다가 키가 복사되는 순간 OS 알림을 띄우는 `watch` 모드를 더했다(수동 검사 → 자동 경고). 알림에는 키 종류와 개수만 나오고 값은 나오지 않는다.
+
 ## 사용법
 
 ```bash
@@ -25,6 +27,62 @@ detect-token --redact < app.log         # 가린 버전 출력
 clipboard:2: Discord bot token (MRb6...fr)
 detect-token: 1 secret(s) found - do not paste as is
 ```
+
+## 클립보드 감시 (watch)
+
+```bash
+detect-token watch                  # 1초마다 확인, 키가 복사되면 알림
+detect-token watch --interval 2     # 2초마다
+detect-token watch --auto-redact    # 발견 즉시 클립보드를 가린 버전으로 교체
+```
+
+- 내용이 바뀌었을 때만 검사하고, 같은 내용으로는 두 번 알리지 않는다.
+- 알림: `Discord bot token 1개 발견 - 붙여넣기 주의`. 터미널 로그에는 가린 값(`MRb6...fr`)만 나온다.
+- `--auto-redact`는 기본으로 꺼져 있다. 사용자가 모르는 사이에 클립보드를 바꾸지 않기 위해서다.
+- 알림은 추가 설치 없이 OS 기본 도구로 띄운다: macOS `osascript`, Windows PowerShell 토스트(실패하면 메시지 상자), Linux `notify-send`. 알림 도구가 없으면 터미널에 경고를 출력한다.
+- 끄기: `Ctrl+C`.
+
+### 백그라운드로 켜 두기
+
+**macOS** — 로그인할 때 자동 실행. `which detect-token`으로 경로를 확인한 뒤 `~/Library/LaunchAgents/com.detect-token.watch.plist`를 만든다.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.detect-token.watch</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/me/.local/bin/detect-token</string>
+    <string>watch</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+</dict>
+</plist>
+```
+
+```bash
+launchctl load -w ~/Library/LaunchAgents/com.detect-token.watch.plist     # 켜기
+launchctl unload -w ~/Library/LaunchAgents/com.detect-token.watch.plist   # 끄기
+```
+
+**Windows** — `pythonw`로 실행하면 콘솔 창 없이 돈다.
+
+```powershell
+pythonw -m detect_token.cli watch
+```
+
+로그인할 때 자동 실행하려면 시작프로그램 폴더에 바로가기를 만든다(`Win+R` → `shell:startup`). 아래 명령으로 한 번에 만들 수도 있다.
+
+```powershell
+$pyw = (Get-Command pythonw).Source
+$lnk = (New-Object -ComObject WScript.Shell).CreateShortcut("$([Environment]::GetFolderPath('Startup'))\detect-token watch.lnk")
+$lnk.TargetPath = $pyw; $lnk.Arguments = "-m detect_token.cli watch"; $lnk.Save()
+```
+
+끄기: 작업 관리자에서 `pythonw.exe` 종료. 자동 실행을 멈추려면 그 바로가기를 지운다.
 
 ## 탐지 대상
 
@@ -57,6 +115,7 @@ pattern = "..."  # detect-token:ignore
 
 - [ ] pre-commit 훅과 GitHub Actions로 저장소에도 같은 규칙 적용
 - [ ] 키 유효성 확인 (살아 있는 키만 경고)
+- [ ] watch 모드 트레이 아이콘 (켜짐 표시, 일시정지). 표준 라이브러리만으로는 어려워 이번엔 하지 않았다
 
 ## 테스트
 
