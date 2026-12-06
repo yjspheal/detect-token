@@ -1,14 +1,10 @@
 # detect-token
 
-로그나 실행 결과를 AI 채팅에 붙여넣기 전에 API 키와 토큰이 섞여 있는지 검사하는 CLI.
+로그나 실행 결과를 AI 채팅에 붙여넣기 전에 API 키와 토큰이 섞여 있는지 검사하는 CLI. 표준 라이브러리만 사용한다.
 
-## 왜 만들었나
+![로그를 Ctrl+C로 복사하면 알림이 뜨고, 붙여넣으면 키가 가려져 있다](docs/watch-demo.gif)
 
-AI 에이전트와 일하면 긴 실행 결과를 채팅에 그대로 붙여넣을 때가 많다. 한번은 Discord 봇 토큰이 섞인 로그를 붙여넣었다가 에이전트에게 토큰을 바로 교체하라는 말을 들었다. 채팅에 들어간 키는 지울 수 없으니 붙여넣기 전에 걸러야 했다.
-
-gitleaks나 TruffleHog는 Git에 올라가는 코드를 검사한다. 나는 그보다 앞에서, 복사한 걸 채팅창에 붙여넣기 전에 막고 싶었다.
-
-처음에는 붙여넣기 전에 `detect-token --clipboard`를 직접 돌렸는데, 정작 깜빡한 날에 사고가 난다. 그래서 클립보드를 지켜보다가 키가 복사되면 바로 알림을 띄우는 `watch` 모드를 만들었다.
+gitleaks, TruffleHog가 Git 저장소를 검사한다면, 이 도구는 그 앞 단계인 클립보드에서 채팅창으로 가는 길을 검사한다. `watch` 모드를 켜 두면 키가 복사되는 순간 OS 알림을 띄운다. (위 화면: Windows 11, `--auto-redact` 켬, 토큰은 가짜)
 
 ## 사용법
 
@@ -29,10 +25,6 @@ detect-token: 1 secret(s) found - do not paste as is
 ```
 
 ## 클립보드 감시 (watch)
-
-![로그를 Ctrl+C로 복사하면 알림이 뜨고, 붙여넣으면 키가 가려져 있다](docs/watch-demo.gif)
-
-Windows 11에서 녹화. `--auto-redact`를 켠 상태이고, 화면 속 토큰은 가짜다.
 
 ```bash
 detect-token watch                  # 키가 복사되면 알림
