@@ -119,6 +119,11 @@ pattern = "..."  # detect-token:ignore
 - Windows 실측: PowerShell로 읽기 1회 약 170ms → 번호 확인 1000회 1ms 미만
 - 변경 이벤트 방식은 Win32 메시지 루프가 필요해 복잡도 대비 이득이 적어 제외
 
+**이름·단어처럼 생긴 값은 건너뜀**
+- `key_password = key_password`, `tokenizer: Tokenizer`, `token_type = 'invalid-mailbox'` 같은 코드가 오탐의 대부분이었음
+- 실제 라이브러리 코드 오탐: Python 110만 줄 187건 → 9건, JS 42만 줄 138건 → 47건 (JS는 규칙 작성에 쓰지 않은 데이터)
+- 대가: 글자로만 된 16자 무작위 비밀번호 1.8%를 놓침 (숫자가 섞이면 0.2% 미만)
+
 **외부 패키지 없음**
 - OS 기능은 `ctypes`와 기본 명령(`osascript`, PowerShell, `notify-send`)으로 호출
 
@@ -128,13 +133,14 @@ pattern = "..."  # detect-token:ignore
 - 서비스가 키 형식을 바꾸면 `detect_token/rules.py` 수정 필요
 - 키의 실제 유효성은 확인하지 않음
 - Linux는 클립보드 변경 번호가 없어 `watch`가 매번 내용을 읽음
-- 코드처럼 생긴 값(`getpass.getpass()`, `os.environ[...]` 등)은 건너뜀. 이런 모양의 비밀번호는 놓칠 수 있음
+- 코드나 단어처럼 생긴 값(`getpass.getpass()`, `key_password` 등)은 건너뜀. 이런 모양의 비밀번호는 놓칠 수 있음
 
 ## 테스트
 
 ```bash
 python -m unittest discover -s tests -t .   # 단위 테스트
 python bench/stress.py                       # 대량 검사
+python bench/realcode.py <폴더>              # 실제 코드 오탐 측정
 ```
 
 - 테스트용 키는 실행 시 무작위 생성 (저장소에 진짜처럼 보이는 키를 남기지 않기 위함)
@@ -142,3 +148,4 @@ python bench/stress.py                       # 대량 검사
   - 가짜 키 10종 × 1,000개를 로그·JSON·URL·한글 문장 등에 섞어 검사: 전부 탐지, 가린 뒤 키 노출 0
   - 정상 문자열 16종 × 5,000줄(UUID, 해시, base64, CSS 클래스, 코드 등): 오탐 0
   - 10MB 로그(20만 줄): 1.4초
+  - 실제 라이브러리 코드 150만 줄: 오탐 56건 (약 2.7만 줄에 1건)
