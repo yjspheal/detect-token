@@ -30,6 +30,12 @@ detect-token: 1 secret(s) found - do not paste as is
 
 ## 클립보드 감시 (watch)
 
+![watch 모드 데모: 키가 든 로그를 복사하면 알림이 뜨고 클립보드가 가린 버전으로 바뀐다](docs/watch-demo.gif)
+
+Windows 11에서 실제로 녹화한 화면이다(`--auto-redact` 켬). 위 창이 감시 중이고, 아래 창에서 Discord 토큰이 든 로그를 복사하면 1초 안에 토스트 알림이 뜨고 클립보드는 `[REDACTED:discord-bot-token]`으로 바뀐다. 화면 속 토큰은 녹화 때 무작위로 만든 가짜다.
+
+<img src="docs/watch-toast.png" width="480" alt="알림: Discord bot token 1개 발견 - 클립보드를 가린 내용으로 바꿨음">
+
 ```bash
 detect-token watch                  # 1초마다 확인, 키가 복사되면 알림
 detect-token watch --interval 2     # 2초마다
