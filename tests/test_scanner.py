@@ -55,8 +55,12 @@ class TestScanner(unittest.TestCase):
         text = "OPENAI_API_KEY=your-api-key-here\nTOKEN=xxxxxxxxxxxx\nPASSWORD=${DB_PASS}\n"
         self.assertEqual(scan(text), [])
 
-    def test_low_entropy_assignment_ignored(self):
-        self.assertEqual(scan("TOKEN_TYPE=bearerbearer\n"), [])
+    def test_simple_looking_values_are_still_reported(self):
+        # Missing a secret is worse than a false alarm: short, numeric, hex,
+        # lowercase or few-distinct-character values are all reported.
+        for value in ("bearerbearer", "40774744", "deadbeef1234", "hunter2hunter", "sunshine", "axtgrjqxxxisypt"):
+            with self.subTest(value):
+                self.assertEqual(len(scan(f"DB_PASSWORD={value}")), 1)
 
     def test_clean_text(self):
         self.assertEqual(scan("Traceback (most recent call last):\n  File 'x.py', line 3\n"), [])
@@ -141,18 +145,25 @@ class TestScanner(unittest.TestCase):
             with self.subTest(line):
                 self.assertEqual(scan(line), [])
 
-    def test_names_and_words_are_not_reported(self):
+    def test_code_that_only_names_a_secret_is_not_reported(self):
         # shapes found when scanning ~1.1M lines of real library code
         for line in ("self.key_password = key_password",
                      "def parse(tokenizer: Tokenizer) -> MarkerList:",
-                     "secret_client: SecretManagerServiceClient,",
-                     "token_type = 'invalid-mailbox'",
-                     "self.username, self.password = credentials",
-                     "_tokens = (ARGUMENT,)",
                      "- `key_password = key_password`, `tokenizer: Tokenizer`",
-                     'msg = f"(pos={self.pos}, token={len(self.tokens)})"'):
+                     'msg = f"(pos={self.pos}, token={len(self.tokens)})"',
+                     "PASSWORD=$DB_PASS",
+                     "set API_KEY=%API_KEY%"):
             with self.subTest(line):
                 self.assertEqual(scan(line), [])
+
+    def test_words_that_might_be_passwords_are_reported(self):
+        # Kept as false alarms on purpose: any of these could be a real password.
+        for line in ("token_type = 'invalid-mailbox'",  # detect-token:ignore
+                     "self.username, self.password = credentials",  # detect-token:ignore
+                     "secret_client: SecretManagerServiceClient,",  # detect-token:ignore
+                     "token = settings.DEFAULT_THEME"):  # detect-token:ignore
+            with self.subTest(line):
+                self.assertEqual(len(scan(line)), 1)
 
     def test_wordy_check_has_no_slow_backtracking(self):
         import time
