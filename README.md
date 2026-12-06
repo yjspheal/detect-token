@@ -43,6 +43,7 @@ detect-token watch --auto-redact    # 발견 즉시 클립보드를 가린 버�
 ```
 
 - 내용이 바뀌었을 때만 검사하고, 같은 내용으로는 두 번 알리지 않는다.
+- 1초마다 클립보드 전체를 읽지 않는다. OS가 클립보드가 바뀔 때마다 올리는 번호(Windows `GetClipboardSequenceNumber`, macOS `NSPasteboard.changeCount`)만 보고, 번호가 바뀌었을 때만 내용을 읽는다. Windows에서 재 보니 PowerShell로 읽기는 1회 약 170ms, 번호 확인은 1000회에 1ms 미만이었다. 둘 다 `ctypes`라서 의존성은 그대로 없다. 클립보드가 바뀔 때 OS가 알려 주는 이벤트 방식도 있지만, 윈도우 메시지 루프를 직접 짜야 해서 코드가 복잡해진다. 번호 확인만으로 비용이 사실상 0이라 단순한 쪽을 택했다.
 - 알림: `Discord bot token 1개 발견 - 붙여넣기 주의`. 터미널 로그에는 가린 값(`MRb6...fr`)만 나온다.
 - `--auto-redact`는 기본으로 꺼져 있다. 사용자가 모르는 사이에 클립보드를 바꾸지 않기 위해서다.
 - 알림은 추가 설치 없이 OS 기본 도구로 띄운다: macOS `osascript`, Windows PowerShell 토스트(실패하면 메시지 상자), Linux `notify-send`. 알림 도구가 없으면 터미널에 경고를 출력한다.
@@ -116,6 +117,7 @@ pattern = "..."  # detect-token:ignore
 - 패턴 기반이라 형식이 없는 비밀(짧은 비밀번호 등)은 놓칠 수 있다.
 - 서비스가 키 형식을 바꾸면 `detect_token/rules.py`를 고쳐야 한다.
 - 키가 실제로 유효한지는 아직 확인하지 않는다.
+- Linux에는 표준 라이브러리로 닿는 클립보드 변경 번호가 없어서, `watch`가 매번 `wl-paste`/`xclip`으로 내용을 읽는다.
 
 ## 다음 할 일
 
