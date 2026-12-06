@@ -141,6 +141,24 @@ class TestScanner(unittest.TestCase):
             with self.subTest(line):
                 self.assertEqual(scan(line), [])
 
+    def test_names_and_words_are_not_reported(self):
+        # shapes found when scanning ~1.1M lines of real library code
+        for line in ("self.key_password = key_password",
+                     "def parse(tokenizer: Tokenizer) -> MarkerList:",
+                     "secret_client: SecretManagerServiceClient,",
+                     "token_type = 'invalid-mailbox'",
+                     "self.username, self.password = credentials",
+                     "_tokens = (ARGUMENT,)",
+                     'msg = f"(pos={self.pos}, token={len(self.tokens)})"'):
+            with self.subTest(line):
+                self.assertEqual(scan(line), [])
+
+    def test_wordy_check_has_no_slow_backtracking(self):
+        import time
+        start = time.perf_counter()
+        scan("TOKEN=" + "abcdefgh" * 400 + "1")
+        self.assertLess(time.perf_counter() - start, 0.5)
+
     def test_real_values_next_to_code_rules_are_still_reported(self):
         jwt = "eyJ" + rand(33) + "." + "eyJ" + rand(60) + "." + rand(43)
         for line in (f"DB_PASSWORD={rand(20)}", f"TOKEN={jwt}", f"api_key = '{rand(32)}'"):  # detect-token:ignore

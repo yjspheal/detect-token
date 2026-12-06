@@ -58,10 +58,24 @@ _CODE_VALUE = re.compile(
     r"[A-Za-z_$][\w$]{0,40}(?:(?:\.|->|::)[A-Za-z_$][\w$]{0,40})*(?:[(\[].*)?[;,)]*")
 
 
+# Names and words rather than random strings: key_password, Tokenizer,
+# SecretManagerServiceClient, invalid-mailbox, MAX_TOKEN_AGE. Random keys almost
+# always mix in digits or break this upper/lower pattern.
+# Every word after the first must start with a separator or a capital, so the
+# regex has one way to split a string and cannot backtrack exponentially.
+_WORDY = re.compile(
+    r"_*(?:[A-Z]+(?:_[A-Z]+)*|[A-Za-z][a-z]+(?:(?:[-_][A-Za-z]|[A-Z])[a-z]+)*)_*")
+
+
 def _looks_like_code(value: str) -> bool:
-    if not _CODE_VALUE.fullmatch(value):
+    v = value.lstrip("(").rstrip(",;:)|")
+    if v.startswith("{"):
+        return True  # template or f-string: token={len(self.tokens)}
+    if _WORDY.fullmatch(v):
+        return True
+    if not _CODE_VALUE.fullmatch(v):
         return False
-    return any(c in value for c in "([") or any(s in value for s in (".", "->", "::"))
+    return any(c in v for c in "([") or any(s in v for s in (".", "->", "::"))
 
 
 def _overlaps(taken: list[tuple[int, int]], start: int, end: int) -> bool:
