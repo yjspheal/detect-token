@@ -128,11 +128,17 @@ pattern = "..."  # detect-token:ignore
 - 서비스가 키 형식을 바꾸면 `detect_token/rules.py` 수정 필요
 - 키의 실제 유효성은 확인하지 않음
 - Linux는 클립보드 변경 번호가 없어 `watch`가 매번 내용을 읽음
+- 코드처럼 생긴 값(`getpass.getpass()`, `os.environ[...]` 등)은 건너뜀. 이런 모양의 비밀번호는 놓칠 수 있음
 
 ## 테스트
 
 ```bash
-python -m unittest discover -s tests -t .
+python -m unittest discover -s tests -t .   # 단위 테스트
+python bench/stress.py                       # 대량 검사
 ```
 
-테스트용 키는 실행 시 무작위 생성 (저장소에 진짜처럼 보이는 키를 남기지 않기 위함)
+- 테스트용 키는 실행 시 무작위 생성 (저장소에 진짜처럼 보이는 키를 남기지 않기 위함)
+- 대량 검사 결과 (Windows 11, Python 3.13)
+  - 가짜 키 10종 × 1,000개를 로그·JSON·URL·한글 문장 등에 섞어 검사: 전부 탐지, 가린 뒤 키 노출 0
+  - 정상 문자열 16종 × 5,000줄(UUID, 해시, base64, CSS 클래스, 코드 등): 오탐 0
+  - 10MB 로그(20만 줄): 1.4초
