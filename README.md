@@ -1,10 +1,12 @@
 # detect-token
 
-로그나 실행 결과를 AI 채팅에 붙여넣기 전에 API 키와 토큰이 섞여 있는지 검사하는 CLI. 표준 라이브러리만 사용한다.
+로그나 실행 결과를 AI 채팅에 붙여넣기 전에 API 키·토큰 포함 여부를 검사하는 CLI. 표준 라이브러리만 사용.
 
 ![로그를 Ctrl+C로 복사하면 알림이 뜨고, 붙여넣으면 키가 가려져 있다](docs/watch-demo.gif)
 
-gitleaks, TruffleHog가 Git 저장소를 검사한다면, 이 도구는 그 앞 단계인 클립보드에서 채팅창으로 가는 길을 검사한다. `watch` 모드를 켜 두면 키가 복사되는 순간 OS 알림을 띄운다. (위 화면: Windows 11, `--auto-redact` 켬, 토큰은 가짜)
+- 검사 시점: Git 저장소(gitleaks, TruffleHog)보다 앞 단계인 클립보드 → 채팅창
+- `watch` 모드: 키가 복사되는 순간 OS 알림
+- 위 화면: Windows 11, `--auto-redact` 켬, 토큰은 가짜
 
 ## 사용법
 
@@ -17,7 +19,7 @@ detect-token --clipboard --redact       # 키를 가린 버전으로 클립보�
 detect-token --redact < app.log         # 가린 버전 출력
 ```
 
-종료 코드는 `0` 깨끗함, `1` 발견, `2` 오류.
+종료 코드: `0` 깨끗함, `1` 발견, `2` 오류
 
 ```
 clipboard:2: Discord bot token (MRb6...fr)
@@ -32,14 +34,14 @@ detect-token watch --interval 2     # 확인 간격(초), 기본 1
 detect-token watch --auto-redact    # 클립보드를 가린 버전으로 바꾸기
 ```
 
-- 알림에는 키 종류와 개수만 나온다. 예: `Discord bot token 1개 발견 - 붙여넣기 주의`
-- 같은 내용은 한 번만 알린다.
-- 알림은 macOS `osascript`, Windows 토스트, Linux `notify-send`로 띄우고, 없으면 터미널에 출력한다.
-- 끄기는 `Ctrl+C`.
+- 알림 내용: 키 종류와 개수만 표시 (예: `Discord bot token 1개 발견 - 붙여넣기 주의`)
+- 같은 내용은 한 번만 알림
+- 알림 방식: macOS `osascript`, Windows 토스트, Linux `notify-send` (없으면 터미널 출력)
+- 종료: `Ctrl+C`
 
 ### 백그라운드로 켜 두기
 
-**macOS**: `~/Library/LaunchAgents/com.detect-token.watch.plist`를 만든다. 경로는 `which detect-token`으로 확인.
+**macOS**: `~/Library/LaunchAgents/com.detect-token.watch.plist` 생성 (경로는 `which detect-token`으로 확인)
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -63,13 +65,13 @@ launchctl load -w ~/Library/LaunchAgents/com.detect-token.watch.plist     # 켜�
 launchctl unload -w ~/Library/LaunchAgents/com.detect-token.watch.plist   # 끄기
 ```
 
-**Windows**: `pythonw`로 실행하면 콘솔 창이 뜨지 않는다.
+**Windows**: `pythonw`로 실행 (콘솔 창 없음)
 
 ```powershell
 pythonw -m detect_token.cli watch
 ```
 
-로그인할 때 켜려면 시작프로그램 폴더(`Win+R` → `shell:startup`)에 바로가기를 만든다. 명령으로 만들려면:
+로그인 시 자동 실행: 시작프로그램 폴더(`Win+R` → `shell:startup`)에 바로가기 추가. 명령으로 추가:
 
 ```powershell
 $pyw = (Get-Command pythonw).Source
@@ -77,7 +79,8 @@ $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut("$([Environment]::Ge
 $lnk.TargetPath = $pyw; $lnk.Arguments = "-m detect_token.cli watch"; $lnk.Save()
 ```
 
-끌 때는 작업 관리자에서 `pythonw.exe`를 종료하고, 자동 실행을 멈추려면 바로가기를 지운다.
+- 종료: 작업 관리자에서 `pythonw.exe` 종료
+- 자동 실행 해제: 바로가기 삭제
 
 ## 탐지 대상
 
@@ -90,7 +93,7 @@ $lnk.TargetPath = $pyw; $lnk.Arguments = "-m detect_token.cli watch"; $lnk.Save(
 | GitHub 토큰, AWS 키 ID, Google API 키, 개인 키 블록 | 각 서비스 접두사. Google `AQ.`는 관찰된 형식 |
 | `.env` 형태 할당 | `*_SECRET=`, `*_TOKEN=`, `*PASSWORD=` 등 + 엔트로피 검사 |
 
-`your-api-key-here`, `xxxx`, `${VAR}` 같은 자리표시자는 무시한다.
+`your-api-key-here`, `xxxx`, `${VAR}` 같은 자리표시자는 무시.
 
 ## 오탐 예외
 
@@ -98,27 +101,40 @@ $lnk.TargetPath = $pyw; $lnk.Arguments = "-m detect_token.cli watch"; $lnk.Save(
 pattern = "..."  # detect-token:ignore
 ```
 
-줄 끝에 이 주석이 있으면 그 줄은 건너뛴다(`#`, `//`, `<!-- -->`). 파일을 검사할 때만 통한다.
+- 줄 끝 주석으로 그 줄만 제외 (`#`, `//`, `<!-- -->`)
+- 파일 검사에만 적용
 
 ## 설계 메모
 
-- 예외 주석은 파일 검사에만 통한다. 클립보드나 표준입력에도 허용하면 로그에 섞인 주석 한 줄이 검사를 꺼 버릴 수 있다. 파일 전체를 빼는 `.detecttokenignore`도 그 파일에 나중에 들어온 키를 놓치게 해서 만들지 않았다.
-- `--auto-redact`는 기본으로 꺼 두었다. 사용자가 모르는 사이에 클립보드가 바뀌면 안 된다.
-- watch는 클립보드 내용 대신 변경 번호를 본다. Windows와 macOS는 클립보드가 바뀔 때마다 번호를 올린다. 매초 그 번호만 확인하고, 바뀌었을 때만 내용을 읽는다. Windows에서 재 보니 PowerShell로 읽으면 한 번에 약 170ms, 번호 확인은 1000번에 1ms가 안 됐다. 변경 이벤트를 받는 방법도 있지만 Win32 메시지 루프를 직접 짜야 해서, 비용 차이가 거의 없는 이쪽을 골랐다.
-- 외부 패키지는 쓰지 않았다. OS 기능은 `ctypes`와 기본 명령(`osascript`, PowerShell, `notify-send`)으로 부른다.
+**예외 주석은 파일 검사에만 허용**
+- 클립보드·표준입력까지 허용하면 로그에 섞인 주석 한 줄로 검사가 꺼질 수 있음
+- 파일 단위 제외(`.detecttokenignore`)는 나중에 들어온 키까지 놓쳐서 만들지 않음
+
+**`--auto-redact` 기본값 꺼짐**
+- 사용자 모르게 클립보드를 바꾸지 않기 위함
+
+**watch는 클립보드 내용 대신 변경 번호 확인**
+- Windows `GetClipboardSequenceNumber`, macOS `NSPasteboard.changeCount`
+- 번호가 바뀔 때만 내용을 읽음
+- Windows 실측: PowerShell로 읽기 1회 약 170ms → 번호 확인 1000회 1ms 미만
+- 변경 이벤트 방식은 Win32 메시지 루프가 필요해 복잡도 대비 이득이 적어 제외
+
+**외부 패키지 없음**
+- OS 기능은 `ctypes`와 기본 명령(`osascript`, PowerShell, `notify-send`)으로 호출
 
 ## 한계
 
-- 패턴 기반이라 형식이 없는 비밀(짧은 비밀번호 등)은 놓칠 수 있다.
-- 서비스가 키 형식을 바꾸면 `detect_token/rules.py`를 고쳐야 한다.
-- 키가 실제로 유효한지는 확인하지 않는다.
-- Linux에서는 클립보드 변경 번호를 얻을 방법이 없어 `watch`가 매번 내용을 읽는다.
+- 패턴 기반이라 형식 없는 비밀(짧은 비밀번호 등)은 놓칠 수 있음
+- 서비스가 키 형식을 바꾸면 `detect_token/rules.py` 수정 필요
+- 키의 실제 유효성은 확인하지 않음
+- Linux는 클립보드 변경 번호가 없어 `watch`가 매번 내용을 읽음
 
 ## 다음 할 일
 
-- [ ] pre-commit 훅과 GitHub Actions로 저장소에도 같은 규칙 적용
+- [ ] pre-commit 훅·GitHub Actions로 저장소에도 같은 규칙 적용
 - [ ] 키 유효성 확인 (살아 있는 키만 경고)
-- [ ] watch 트레이 아이콘 (켜짐 표시, 일시정지). 표준 라이브러리로는 어려워 미룸
+- [ ] watch 트레이 아이콘 (켜짐 표시, 일시정지). 표준 라이브러리로는 어려워 보류
+- [ ] 영어 README
 
 ## 테스트
 
@@ -126,4 +142,4 @@ pattern = "..."  # detect-token:ignore
 python -m unittest discover -s tests -t .
 ```
 
-테스트용 키는 실행할 때 무작위로 만들어서, 저장소에는 진짜처럼 보이는 키가 없다.
+테스트용 키는 실행 시 무작위 생성 (저장소에 진짜처럼 보이는 키를 남기지 않기 위함)
