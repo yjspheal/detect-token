@@ -6,7 +6,8 @@ from dataclasses import dataclass
 
 from .rules import RULES
 
-PLACEHOLDERS = ("xxx", "your", "example", "changeme", "placeholder", "dummy", "<", "${", "***")
+PLACEHOLDERS = ("xxx", "your", "example", "changeme", "placeholder", "dummy", "<", "${", "***",
+                "[redacted:")  # our own redact() output must pass a second check
 
 
 @dataclass

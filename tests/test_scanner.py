@@ -130,6 +130,10 @@ class TestScanner(unittest.TestCase):
         self.assertIn("[REDACTED:discord-bot-token]", out)
         self.assertTrue(out.endswith("\nok"))
 
+    def test_redacted_output_passes_a_second_check(self):
+        text = f"DISCORD_TOKEN={FAKES['discord-bot-token']}\napi_key = {FAKES['github-token']}\n"
+        self.assertEqual(scan(redact(text, scan(text))), [])
+
 
 if __name__ == "__main__":
     unittest.main()
