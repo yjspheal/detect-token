@@ -149,6 +149,7 @@ class TestScanner(unittest.TestCase):
                      "token_type = 'invalid-mailbox'",
                      "self.username, self.password = credentials",
                      "_tokens = (ARGUMENT,)",
+                     "- `key_password = key_password`, `tokenizer: Tokenizer`",
                      'msg = f"(pos={self.pos}, token={len(self.tokens)})"'):
             with self.subTest(line):
                 self.assertEqual(scan(line), [])

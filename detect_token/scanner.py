@@ -68,7 +68,7 @@ _WORDY = re.compile(
 
 
 def _looks_like_code(value: str) -> bool:
-    v = value.lstrip("(").rstrip(",;:)|")
+    v = value.lstrip("(`").rstrip(",;:)|`")  # ` for Markdown inline code
     if v.startswith("{"):
         return True  # template or f-string: token={len(self.tokens)}
     if _WORDY.fullmatch(v):
