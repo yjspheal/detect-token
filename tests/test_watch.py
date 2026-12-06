@@ -1,6 +1,7 @@
 """Watch mode with the clipboard and notifications replaced by fakes."""
 import io
 import subprocess
+import sys
 import unittest
 from contextlib import redirect_stderr
 
@@ -105,6 +106,60 @@ class TestWatch(unittest.TestCase):
         w = Watcher(lambda: DISCORD, None, lambda m: False)
         w.check()
         self.assertIn("붙여넣기 주의", self.err.getvalue())
+
+    def test_counter_unchanged_means_no_read(self):
+        clip, sent, _ = make(DISCORD)
+        reads, count = [], [7]
+
+        def read():
+            reads.append(1)
+            return clip.text
+        w = Watcher(read, clip.write, lambda m: sent.append(m) or True, counter=lambda: count[0])
+        for _ in range(10):
+            w.check()
+        self.assertEqual((len(reads), len(sent)), (1, 1))
+        count[0] += 1  # something copied
+        clip.text = "clean"
+        w.check()
+        self.assertEqual(len(reads), 2)
+
+    def test_busy_clipboard_is_retried_when_counter_unchanged(self):
+        from detect_token.native_clipboard import ClipboardBusy
+        state = {"busy": True}
+
+        def read():
+            if state["busy"]:
+                raise ClipboardBusy("in use")
+            return DISCORD
+        sent = []
+        w = Watcher(read, None, lambda m: sent.append(m) or True, counter=lambda: 3)
+        w.check()
+        state["busy"] = False
+        w.check()  # same counter, but the first read failed, so read again
+        self.assertEqual(len(sent), 1)
+
+    def test_own_redacted_write_does_not_trigger_a_read(self):
+        clip, sent, _ = make(DISCORD)
+        count, reads = [1], []
+
+        def write(text):
+            clip.write(text)
+            count[0] += 1  # the OS bumps the counter on our write too
+
+        def read():
+            reads.append(1)
+            return clip.text
+        w = Watcher(read, write, lambda m: sent.append(m) or True, auto_redact=True,
+                    counter=lambda: count[0])
+        w.check()
+        w.check()
+        self.assertEqual((len(reads), len(sent)), (1, 1))
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows API")
+    def test_windows_change_counter_is_available(self):
+        from detect_token.native_clipboard import change_counter
+        counter = change_counter()
+        self.assertIsInstance(counter(), int)
 
     def test_ctrl_c_stops_cleanly(self):
         clip, sent, w = make(DISCORD)
