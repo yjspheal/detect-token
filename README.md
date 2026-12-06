@@ -129,13 +129,6 @@ pattern = "..."  # detect-token:ignore
 - 키의 실제 유효성은 확인하지 않음
 - Linux는 클립보드 변경 번호가 없어 `watch`가 매번 내용을 읽음
 
-## 다음 할 일
-
-- [ ] pre-commit 훅·GitHub Actions로 저장소에도 같은 규칙 적용
-- [ ] 키 유효성 확인 (살아 있는 키만 경고)
-- [ ] watch 트레이 아이콘 (켜짐 표시, 일시정지). 표준 라이브러리로는 어려워 보류
-- [ ] 영어 README
-
 ## 테스트
 
 ```bash
