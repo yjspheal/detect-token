@@ -125,3 +125,15 @@ for _ in range(500):
 big = "\n".join(lines)
 t0 = time.perf_counter(); found = scan(big); t = time.perf_counter() - t0
 print(f"\n== speed: {len(big) / 1e6:.1f} MB, {len(lines):,} lines -> {len(found)} findings in {t:.2f}s")
+
+# --- 4. misses on random assignment values (any of these could be a password) ---
+print("\n== missed: random values in 5 assignment forms, 20,000 per cell")
+forms = ["DB_PASSWORD={}", "api_key: {}", 'token = "{}"', "SECRET_KEY='{}'", "  password: {}"]
+charsets = {"lowercase": string.ascii_lowercase, "letters+digits": AL, "with symbols": AL + "!@#%^&*-_.",
+            "hex": "0123456789abcdef", "digits": string.digits}
+for name, cs in charsets.items():
+    cells = []
+    for L in (8, 12, 16, 32):
+        missed = sum(not scan(R.choice(forms).format(rs(L, cs))) for _ in range(20000))
+        cells.append(f"len {L}: {missed / 20000:.2%}")
+    print(f"  {name:15s}", "   ".join(cells))

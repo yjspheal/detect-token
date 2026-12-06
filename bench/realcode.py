@@ -1,4 +1,4 @@
-"""False positives on real code, and what the code-value rule costs in misses.
+"""False positives on real code.
 
 Usage: python bench/realcode.py DIR [DIR ...]
   e.g. python bench/realcode.py "$(python -c 'import sysconfig; print(sysconfig.get_paths()["stdlib"])')"
@@ -9,7 +9,6 @@ false-positive rate. A random sample is printed to check that by eye.
 """
 import os
 import random
-import string
 import sys
 import time
 from collections import Counter
@@ -46,24 +45,6 @@ def scan_dir(root):
         print(f"  {x.rule_id[:12]:12s} | {line[:100]}")
 
 
-def miss_cost():
-    """Random secrets that the assignment rule reported before the code-value
-    rule existed but skips now."""
-    print("\n== random DB_PASSWORD values newly skipped as code/words")
-    rnd = random.Random(7)
-    orig = sc._looks_like_code
-    for label, chars in (("letters only", string.ascii_letters),
-                         ("letters+digits", string.ascii_letters + string.digits)):
-        for length in (12, 16, 24):
-            vals = ["".join(rnd.choice(chars) for _ in range(length)) for _ in range(20000)]
-            now = sum(bool(sc.scan(f"DB_PASSWORD={v}")) for v in vals)
-            sc._looks_like_code = lambda v: False
-            before = sum(bool(sc.scan(f"DB_PASSWORD={v}")) for v in vals)
-            sc._looks_like_code = orig
-            print(f"  {label:15s} len {length}: {(before - now) / len(vals):.2%}")
-
-
 if __name__ == "__main__":
     for root in sys.argv[1:]:
         scan_dir(root)
-    miss_cost()
