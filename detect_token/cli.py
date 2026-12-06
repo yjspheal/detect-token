@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import sys
 
+from .native_clipboard import read_windows
 from .scanner import redact, scan
 
 _PASTE = [["pbpaste"], ["wl-paste", "--no-newline"], ["xclip", "-selection", "clipboard", "-o"],
@@ -33,6 +34,8 @@ def _first_available(cmds):
 
 
 def read_clipboard() -> str:
+    if sys.platform == "win32":
+        return read_windows()  # no PowerShell start-up (about 170 ms) per read
     cmd = _first_available(_PASTE)
     if not cmd:
         raise RuntimeError("no clipboard tool found (pbpaste, wl-paste, xclip or PowerShell)")

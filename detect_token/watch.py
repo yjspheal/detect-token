@@ -18,6 +18,7 @@ import time
 from collections import Counter
 
 from .cli import NO_WINDOW, read_clipboard, write_clipboard
+from .native_clipboard import ClipboardBusy, change_counter
 from .scanner import redact, scan
 
 TITLE = "detect-token"
@@ -103,17 +104,25 @@ def _digest(text: str) -> str:
 
 class Watcher:
     def __init__(self, read=read_clipboard, write=write_clipboard, notifier=notify,
-                 auto_redact: bool = False):
+                 auto_redact: bool = False, counter=None):
+        """counter: optional function returning the OS clipboard change number.
+        With it, the clipboard text is read only after the number changes."""
         self.read, self.write, self.notifier = read, write, notifier
         self.auto_redact = auto_redact
+        self.counter = counter
         self.last = None
+        self.last_count = None
 
     def check(self) -> int:
         """Check the clipboard once. Returns how many secrets were found in new content."""
+        count = self.counter() if self.counter else None
+        if count is not None and count == self.last_count:
+            return 0  # nothing copied since last tick: skip the read entirely
         try:
             text = self.read()
-        except subprocess.CalledProcessError:
-            return 0  # clipboard busy or holding an image: try again next tick
+        except (ClipboardBusy, subprocess.CalledProcessError):
+            return 0  # clipboard busy: last_count unchanged, so retry next tick
+        self.last_count = count
         digest = _digest(text)
         if digest == self.last:
             return 0
@@ -131,6 +140,8 @@ class Watcher:
             try:
                 self.write(cleaned)
                 self.last = _digest(cleaned)  # don't treat our own write as a new copy
+                if self.counter:
+                    self.last_count = self.counter()
                 redacted = True
             except (OSError, RuntimeError, subprocess.CalledProcessError) as e:
                 log(f"could not replace the clipboard: {e}")
@@ -139,8 +150,10 @@ class Watcher:
 
 
 def run(interval: float = 1.0, auto_redact: bool = False, watcher=None, sleep=time.sleep) -> int:
-    w = watcher or Watcher(auto_redact=auto_redact)
+    w = watcher or Watcher(auto_redact=auto_redact, counter=change_counter())
     mode = ", auto-redact on" if w.auto_redact else ""
+    if not w.counter:
+        mode += ", reading the full clipboard each time (no OS change counter here)"
     log(f"watching the clipboard every {interval:g}s{mode} (Ctrl+C to stop)")
     try:
         while True:
@@ -165,6 +178,6 @@ def main(argv=None) -> int:
     except RuntimeError as e:
         log(str(e))
         return 2
-    except subprocess.CalledProcessError:
+    except (ClipboardBusy, subprocess.CalledProcessError):
         pass
     return run(a.interval, a.auto_redact)
