@@ -6,6 +6,7 @@ Usage:
   detect-token --clipboard               # check the clipboard
   detect-token --clipboard --redact      # put a redacted copy back on the clipboard
   detect-token --redact < log.txt        # print a redacted copy
+  detect-token watch                     # warn whenever a secret is copied
 
 Exit code: 0 = clean, 1 = secrets found, 2 = error.
 """
@@ -20,6 +21,9 @@ _PASTE = [["pbpaste"], ["wl-paste", "--no-newline"], ["xclip", "-selection", "cl
           ["powershell.exe", "-NoProfile", "-Command", "Get-Clipboard"]]
 _COPY = [["pbcopy"], ["wl-copy"], ["xclip", "-selection", "clipboard"], ["clip.exe"]]
 
+# Under pythonw (no console) each PowerShell call would flash a console window.
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
 
 def _first_available(cmds):
     for c in cmds:
@@ -32,17 +36,23 @@ def read_clipboard() -> str:
     cmd = _first_available(_PASTE)
     if not cmd:
         raise RuntimeError("no clipboard tool found (pbpaste, wl-paste, xclip or PowerShell)")
-    return subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
+    return subprocess.run(cmd, capture_output=True, text=True, check=True,
+                          creationflags=NO_WINDOW).stdout
 
 
 def write_clipboard(text: str) -> None:
     cmd = _first_available(_COPY)
     if not cmd:
         raise RuntimeError("no clipboard tool found (pbcopy, wl-copy, xclip or clip.exe)")
-    subprocess.run(cmd, input=text, text=True, check=True)
+    subprocess.run(cmd, input=text, text=True, check=True, creationflags=NO_WINDOW)
 
 
 def main(argv=None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["watch"]:  # a file named "watch" can still be checked as ./watch
+        from .watch import main as watch_main
+        return watch_main(argv[1:])
+
     p = argparse.ArgumentParser(prog="detect-token", description="Check text for secrets before you paste it.")
     p.add_argument("files", nargs="*", help="files to check (default: stdin)")
     p.add_argument("-c", "--clipboard", action="store_true", help="check the clipboard")
